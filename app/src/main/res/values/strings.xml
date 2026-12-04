@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Jarvis Editing</string>
+    <string name="app_tagline">FUTURISTIC VIDEO STUDIO</string>
+    <string name="offline_mode_banner">Offline Studio Active — All local editing, filters, audio, and export tools ready</string>
+    <string name="online_mode_badge">ONLINE</string>
+    <string name="offline_mode_badge">OFFLINE</string>
+    <string name="firebase_ai_notice">Cloud Gemini AI requires Firebase setup. Showing local sample outputs until Firebase AI Logic is enabled.</string>
+    <string name="firebase_cloud_notice">Cloud sync and Google Sign-In require Firebase setup. Projects are securely saved on-device via Room.</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_projects">Projects</string>
+    <string name="nav_templates">Templates</string>
+    <string name="nav_ai">AI Studio</string>
+    <string name="action_new_project">New Project</string>
+    <string name="action_import_media">Import Videos &amp; Photos</string>
+    <string name="action_export">Export</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_redo">Redo</string>
+    <string name="action_save">Save</string>
+</resources>

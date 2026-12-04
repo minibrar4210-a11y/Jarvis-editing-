@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="exported_videos" path="exports/" />
+    <files-path name="saved_audio" path="audio/" />
+    <files-path name="imported_media" path="imported_media/" />
+    <cache-path name="generated_audio" path="audio/" />
+</paths>

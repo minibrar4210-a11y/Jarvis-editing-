@@ -1,0 +1,6 @@
+{
+  "name": "Jarvis Editing",
+  "description": "Futuristic Android video editing studio with Media3 playback, multi-clip timeline, offline tools, Firebase sync, and AI Studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,185 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all (zero-trust baseline)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Functions ---
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null && request.auth.uid.size() > 0;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidColorAdjustments(c) {
+      return c is map
+        && c.keys().hasAll(['brightness', 'contrast', 'saturation'])
+        && c.keys().hasOnly(['brightness', 'contrast', 'saturation'])
+        && c.brightness is number && c.brightness >= -1.0 && c.brightness <= 1.0
+        && c.contrast is number && c.contrast >= 0.0 && c.contrast <= 3.0
+        && c.saturation is number && c.saturation >= 0.0 && c.saturation <= 3.0;
+    }
+
+    function isValidUserProfileFields(userId) {
+      return incoming().userId is string
+        && incoming().userId == userId
+        && incoming().displayName is string
+        && incoming().displayName.size() >= 1
+        && incoming().displayName.size() <= 80
+        && incoming().handle is string
+        && incoming().handle.size() >= 1
+        && incoming().handle.size() <= 50
+        && (!('email' in incoming()) || (incoming().email is string && incoming().email.size() <= 160))
+        && (!('photoUrl' in incoming()) || (incoming().photoUrl is string && incoming().photoUrl.size() <= 500))
+        && (!('proPreviewEnabled' in incoming()) || incoming().proPreviewEnabled is bool)
+        && incoming().updatedAt is timestamp
+        && incoming().updatedAt <= request.time;
+    }
+
+    function isValidUserProfileCreate(userId) {
+      return incoming().keys().hasAll(['userId', 'displayName', 'handle', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['userId', 'displayName', 'handle', 'email', 'photoUrl', 'proPreviewEnabled', 'createdAt', 'updatedAt'])
+        && incoming().createdAt is timestamp
+        && incoming().createdAt <= request.time
+        && isValidUserProfileFields(userId);
+    }
+
+    function isValidUserProfileUpdate(userId) {
+      return incoming().keys().hasOnly(['userId', 'displayName', 'handle', 'email', 'photoUrl', 'proPreviewEnabled', 'createdAt', 'updatedAt'])
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'handle', 'email', 'photoUrl', 'proPreviewEnabled', 'updatedAt'])
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && isValidUserProfileFields(userId);
+    }
+
+    function isValidProjectFields(userId) {
+      return incoming().userId is string
+        && incoming().userId == userId
+        && incoming().name is string
+        && incoming().name.size() >= 1
+        && incoming().name.size() <= 120
+        && incoming().aspectRatioId is string
+        && incoming().aspectRatioId in ['9:16', '16:9', '1:1']
+        && incoming().targetFps is int
+        && incoming().targetFps >= 24
+        && incoming().targetFps <= 60
+        && incoming().targetResolutionId is string
+        && incoming().targetResolutionId in ['720p', '1080p', '4k']
+        && incoming().filterPresetId is string
+        && incoming().filterPresetId.size() >= 1
+        && incoming().filterPresetId.size() <= 40
+        && isValidColorAdjustments(incoming().colorAdjustments)
+        && incoming().clips is list
+        && incoming().clips.size() <= 50
+        && incoming().audioTracks is list
+        && incoming().audioTracks.size() <= 20
+        && incoming().textOverlays is list
+        && incoming().textOverlays.size() <= 60
+        && incoming().stickers is list
+        && incoming().stickers.size() <= 40
+        && incoming().beatMarkersMs is list
+        && incoming().beatMarkersMs.size() <= 300
+        && incoming().totalDurationMs is int
+        && incoming().totalDurationMs >= 0
+        && incoming().totalDurationMs <= 36000000
+        && incoming().draftAutoSaved is bool
+        && incoming().clientCreatedAtMs is int
+        && incoming().clientCreatedAtMs > 0
+        && incoming().clientUpdatedAtMs is int
+        && incoming().clientUpdatedAtMs > 0
+        && incoming().updatedAt is timestamp
+        && incoming().updatedAt <= request.time;
+    }
+
+    function projectAllowedKeys() {
+      return [
+        'userId',
+        'name',
+        'aspectRatioId',
+        'targetFps',
+        'targetResolutionId',
+        'filterPresetId',
+        'colorAdjustments',
+        'clips',
+        'audioTracks',
+        'textOverlays',
+        'stickers',
+        'beatMarkersMs',
+        'totalDurationMs',
+        'draftAutoSaved',
+        'clientCreatedAtMs',
+        'clientUpdatedAtMs',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function isValidProjectCreate(userId) {
+      return incoming().keys().hasAll(projectAllowedKeys())
+        && incoming().keys().hasOnly(projectAllowedKeys())
+        && incoming().createdAt is timestamp
+        && incoming().createdAt <= request.time
+        && isValidProjectFields(userId);
+    }
+
+    function isValidProjectUpdate(userId) {
+      return incoming().keys().hasOnly(projectAllowedKeys())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'aspectRatioId',
+          'targetFps',
+          'targetResolutionId',
+          'filterPresetId',
+          'colorAdjustments',
+          'clips',
+          'audioTracks',
+          'textOverlays',
+          'stickers',
+          'beatMarkersMs',
+          'totalDurationMs',
+          'draftAutoSaved',
+          'clientUpdatedAtMs',
+          'updatedAt'
+        ])
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().clientCreatedAtMs == existing().clientCreatedAtMs
+        && isValidProjectFields(userId);
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfileCreate(userId);
+      allow update: if isOwner(userId) && isValidId(userId) && isValidUserProfileUpdate(userId);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(projectId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(projectId) && isValidProjectCreate(userId);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(projectId) && isValidProjectUpdate(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(projectId);
+      }
+    }
+  }
+}
